@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#e11d48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>CineJuntos Web — Watch Party a Distancia (Chile ↔ Colombia)</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --panel: #11141f;
+      --card: #171b2a;
+      --elev: #1e2438;
+      --border: #29314a;
+      --ruby: #e11d48;
+      --ruby-soft: rgba(225, 29, 72, 0.18);
+      --violet: #8b5cf6;
+      --violet-soft: rgba(139, 92, 246, 0.18);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .emblem {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--ruby), var(--violet));
+      display: grid; place-items: center; font-weight: 800; font-size: 16px;
+      box-shadow: 0 4px 16px rgba(225, 29, 72, 0.35);
+    }
+    .brand h1 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: var(--ruby-soft); border: 1px solid var(--ruby); color: #fda4af;
+      letter-spacing: 0.4px;
+    }
+    .brand p { font-size: 11px; color: var(--muted); }
+    .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--green-soft); border: 1px solid rgba(52, 211, 153, 0.4); color: var(--green);
+    }
+    .pill.warn { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.45); color: var(--amber); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1420px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 920px) {
+      main { grid-template-columns: 1fr; padding: 12px; }
+    }
+    .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    input[type="text"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 13px;
+      outline: none;
+      flex: 1;
+      min-width: 120px;
+    }
+    input[type="text"]:focus { border-color: var(--violet); }
+    button {
+      background: var(--elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--ruby); border-color: var(--ruby); color: #fff; }
+    button.violet { background: var(--violet); border-color: var(--violet); color: #fff; }
+    button.green { background: var(--green-soft); border-color: rgba(52, 211, 153, 0.5); color: var(--green); }
+
+    .stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background:
+        radial-gradient(circle at 25% 45%, rgba(225, 29, 72, 0.22), transparent 52%),
+        radial-gradient(circle at 75% 55%, rgba(139, 92, 246, 0.24), transparent 52%),
+        #0d101b;
+    }
+    .stage-top {
+      position: absolute; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .chip {
+      font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+      background: rgba(15, 19, 32, 0.85); border: 1px solid var(--border); color: var(--text);
+    }
+    .play-circle {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--ruby); border: 2px solid rgba(255,255,255,0.28);
+      display: grid; place-items: center; font-size: 24px; color: #fff;
+      box-shadow: 0 0 36px rgba(225, 29, 72, 0.45);
+      cursor: pointer; margin-bottom: 12px;
+    }
+    .stage-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .stage-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .sync-bridge {
+      display: flex; align-items: center; gap: 12px; margin-top: 6px;
+      background: rgba(17, 20, 31, 0.8); padding: 8px 14px; border-radius: 999px;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      font-size: 12px;
+    }
+    .av {
+      width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+      font-weight: 700; font-size: 12px; color: #fff;
+    }
+    .av.cl { background: var(--ruby); }
+    .av.co { background: var(--violet); }
+    .countdown-overlay {
+      position: absolute; inset: 0; background: rgba(11, 13, 20, 0.86);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 10; backdrop-filter: blur(4px);
+    }
+    .countdown-overlay.active { display: flex; }
+    .countdown-num { font-size: 72px; font-weight: 800; color: var(--green); }
+    .float-rx {
+      position: absolute; bottom: 26px; font-size: 14px; font-weight: 700;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(18, 22, 36, 0.9); border: 1px solid var(--ruby);
+      animation: rise 3.2s ease-out forwards; pointer-events: none;
+    }
+    @keyframes rise {
+      0% { transform: translateY(0) scale(0.9); opacity: 1; }
+      100% { transform: translateY(-210px) scale(1.1); opacity: 0; }
+    }
+
+    .scrubber-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    input[type="range"] {
+      flex: 1; accent-color: var(--ruby); cursor: pointer; height: 6px;
+    }
+    .time-lbl { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); min-width: 44px; }
+
+    .chat-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      height: 290px; overflow-y: auto; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg {
+      padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.35;
+      background: var(--violet-soft); border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+    .msg.self { background: var(--ruby-soft); border-color: rgba(225, 29, 72, 0.35); }
+    .msg.sys { background: var(--card); border-color: var(--border); font-size: 11.5px; color: var(--muted); text-align: center; }
+    .msg-head { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; color: var(--muted); }
+    .msg-head strong { color: var(--text); }
+
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .guide-item {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+      font-size: 12px; color: var(--muted); line-height: 1.45;
+    }
+    .guide-item h4 { color: var(--text); font-size: 13px; margin-bottom: 4px; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #141a2a; border: 1px solid var(--green); color: var(--text);
+      padding: 9px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="emblem">▶</div>
+      <div>
+        <h1>CineJuntos Web <span class="badge">CHILE ↔ COLOMBIA</span></h1>
+        <p>Sincronizador en la nube para ver Netflix juntos a distancia</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div id="cloudPill" class="pill warn"><span class="dot"></span><span id="cloudText">Conectando nube global...</span></div>
+      <a href="#descargar" style="text-decoration:none;"><button class="primary">⬇ Descargar App</button></a>
+      <button class="violet" id="shareBtn">Compartir enlace</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <!-- Room & Identity Setup -->
+      <div class="card">
+        <div class="row">
+          <input id="nameInput" type="text" placeholder="Tu nombre (ej. Sofía / Camilo)" value="Pareja" style="max-width:170px" />
+          <input id="roomInput" type="text" placeholder="Código de sala (ej. CINE-4829)" style="max-width:170px; text-transform:uppercase; font-weight:700" />
+          <button class="primary" id="connectRoomBtn">Conectar sala</button>
+          <input id="urlInput" type="text" placeholder="https://www.netflix.com/watch/80192098" value="https://www.netflix.com/watch/80192098" />
+          <button id="loadUrlBtn">Cargar</button>
+          <button class="primary" id="openNetflixBtn">▶ Abrir Netflix</button>
+        </div>
+      </div>
+
+      <!-- Cinema Sync Stage -->
+      <div class="card stage" id="stage">
+        <div class="stage-top">
+          <span class="chip" id="roomBadge">SALA: ---</span>
+          <span class="chip" id="syncInfo">Nube global WSS · En tiempo real</span>
+        </div>
+        <div class="countdown-overlay" id="countdownOverlay">
+          <div style="font-size:15px;color:#94a3b8;margin-bottom:8px;">Listos para dar Play en Netflix en...</div>
+          <div class="countdown-num" id="countdownNum">3</div>
+          <div style="font-size:12px;color:#34d399;margin-top:8px;">Sincronizado Chile ↔ Colombia</div>
+        </div>
+        <div class="play-circle" id="bigPlayBtn">▶</div>
+        <div class="stage-title" id="movieTitle">Noche de Película · Episodio 1</div>
+        <div class="stage-sub" id="movieSub">Netflix #80192098 · 00:00 / 57:00 · 1.00x</div>
+        <div class="sync-bridge">
+          <div class="av cl">CL</div>
+          <span style="color:#34d399;font-weight:600;" id="bridgeStatus">✓ Sala sincronizada por Internet</span>
+          <div class="av co">CO</div>
+        </div>
+      </div>
+
+      <!-- Playback Controls -->
+      <div class="card">
+        <div class="scrubber-row">
+          <span class="time-lbl" id="curTime">00:00</span>
+          <input type="range" id="scrubber" min="0" max="3420" value="0" />
+          <span class="time-lbl" id="totTime">57:00</span>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <div class="row">
+            <button id="backBtn">◀ -10s</button>
+            <button class="primary" id="playPauseBtn">▶ Reproducir</button>
+            <button id="fwdBtn">+10s ▶</button>
+            <button class="green" id="countdownBtn">3-2-1 Play Móvil</button>
+            <button id="resyncBtn">↻ Resincronizar</button>
+          </div>
+          <div class="row" id="rxBar">
+            <button data-rx="love">♥</button>
+            <button data-rx="laugh">XD</button>
+            <button data-rx="wow">!</button>
+            <button data-rx="fire">★</button>
+            <button data-rx="popcorn">◆</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Download Portal & Step-by-step Guide -->
+      <div class="card" id="descargar">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div>
+            <strong style="font-size:15px;">⬇ Descargar CineJuntos (Windows, Chrome/Edge y Kit Móvil)</strong>
+            <p style="font-size:12px;color:var(--muted);margin-top:2px;">Descarga directa desde GitHub Releases — ambos usan el mismo código de sala desde Chile y Colombia.</p>
+          </div>
+          <a href="https://github.com/Seem1019/cinejuntos-pareja/releases/latest" target="_blank" style="text-decoration:none;">
+            <button>Ver todos los archivos</button>
+          </a>
+        </div>
+        <div class="row" style="margin-bottom:14px;">
+          <a href="https://github.com/Seem1019/cinejuntos-pareja/releases/latest/download/CineJuntos-Android.apk" style="text-decoration:none;">
+            <button class="green">⬇ App Android (.APK lista para instalar)</button>
+          </a>
+          <a href="https://github.com/Seem1019/cinejuntos-pareja/releases/latest/download/CineJuntos-Windows.zip" style="text-decoration:none;">
+            <button class="primary">⬇ App Windows (Netflix integrado)</button>
+          </a>
+          <a href="https://github.com/Seem1019/cinejuntos-pareja/releases/latest/download/CineJuntos-Extension-Netflix.zip" style="text-decoration:none;">
+            <button class="violet">⬇ Extensión Chrome / Edge</button>
+          </a>
+        </div>
+
+        <strong style="font-size:14px;display:block;margin-bottom:8px;">¿Cómo funciona paso a paso?</strong>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h4>1. Sin pantalla negra (igual que Rave)</h4>
+            Netflix bloquea capturas de pantalla por DRM. Por eso cada persona inicia sesión en su propia cuenta de Netflix y CineJuntos sincroniza por Internet el Play, Pausa, el segundo exacto, el cambio de episodio y el chat.
+          </div>
+          <div class="guide-item">
+            <h4>2. En Android (APK sin error M7701-1003)</h4>
+            Android bloquea el DRM de Netflix dentro de navegadores incrustados (por eso daba error M7701-1003). Ahora la APK abre tu película directo en la <strong>app oficial de Netflix</strong> (HD/4K sin errores) y funciona en <strong>pantalla dividida</strong> con chat en vivo y cuenta regresiva 3-2-1 sincronizada.
+          </div>
+          <div class="guide-item">
+            <h4>3. En Windows / Chrome / Edge (100% automático)</h4>
+            En PC el navegador sí tiene Widevine/PlayReady completo: usa <strong>CineJuntos.exe</strong> o la <strong>extensión de Chrome/Edge</strong> para que Play, Pausa y adelantar se sincronicen automáticamente entre Chile y Colombia.
+          </div>
+          <div class="guide-item">
+            <h4>4. En iPhone (iOS)</h4>
+            Apple no permite instalar apps fuera de la App Store sin una cuenta de desarrollador pagada. En iPhone abre este mismo enlace en Safari → <em>Compartir → Agregar a pantalla de inicio</em> y úsala como app con cuenta regresiva 3-2-1 y chat en vivo.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Chat & Invite -->
+    <div class="col">
+      <div class="card" style="flex:1; display:flex; flex-direction:column; gap:10px;">
+        <div class="row" style="justify-content:space-between;">
+          <strong style="font-size:14px;">Chat en vivo (Chile ↔ Colombia)</strong>
+          <span style="font-size:11px;color:var(--green);" id="peerCount">En línea</span>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="row">
+          <input id="chatInput" type="text" placeholder="Escribe un mensaje..." />
+          <button class="primary" id="sendChatBtn">Enviar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="font-size:13px; display:block; margin-bottom:6px;">Invitar a tu pareja</strong>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:10px;" id="inviteHint">
+          Comparte el código de sala para que entren juntos desde Chile y Colombia.
+        </p>
+        <button class="violet" id="copyWhatsAppBtn" style="width:100%;">Copiar mensaje para WhatsApp</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // Zero-Dependency MQTT 3.1.1 over Encrypted WebSocket (WSS) Client
+    // Connects directly from any browser in Chile & Colombia (PC, Android, iOS)
+    // =========================================================================
+    const WSS_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    const ORIGIN_ID = 'web-' + Math.random().toString(36).slice(2, 10);
+
+    function encUtf8(str) { return new TextEncoder().encode(str); }
+    function decUtf8(u8) { return new TextDecoder().decode(u8); }
+    function encStr(str) {
+      const b = encUtf8(str);
+      const out = new Uint8Array(2 + b.length);
+      out[0] = (b.length >> 8) & 0xff;
+      out[1] = b.length & 0xff;
+      out.set(b, 2);
+      return out;
+    }
+    function encRemLen(len) {
+      const bytes = [];
+      do {
+        let d = len % 128;
+        len = Math.floor(len / 128);
+        if (len > 0) d |= 0x80;
+        bytes.push(d);
+      } while (len > 0);
+      return new Uint8Array(bytes);
+    }
+    function buildPacket(typeByte, parts) {
+      let bodyLen = parts.reduce((s, p) => s + p.length, 0);
+      const rem = encRemLen(bodyLen);
+      const pkt = new Uint8Array(1 + rem.length + bodyLen);
+      pkt[0] = typeByte;
+      pkt.set(rem, 1);
+      let off = 1 + rem.length;
+      for (const p of parts) { pkt.set(p, off); off += p.length; }
+      return pkt;
+    }
+
+    class CloudMqttWs {
+      constructor(onStatus, onMessage) {
+        this.onStatus = onStatus;
+        this.onMessage = onMessage;
+        this.ws = null;
+        this.topic = '';
+        this.brokerIdx = 0;
+        this.pingTimer = null;
+        this.reconnTimer = null;
+        this.closed = false;
+      }
+      connect(roomCode) {
+        this.disconnect();
+        this.closed = false;
+        this.roomCode = roomCode.trim().toUpperCase();
+        this.topic = 'cinejuntos/v1/rooms/' + this.roomCode;
+        this._open();
+      }
+      disconnect() {
+        this.closed = true;
+        clearInterval(this.pingTimer);
+        clearTimeout(this.reconnTimer);
+        if (this.ws) { try { this.ws.close(); } catch (_) {} this.ws = null; }
+      }
+      _open() {
+        if (this.closed) return;
+        const url = WSS_BROKERS[this.brokerIdx % WSS_BROKERS.length];
+        this.brokerIdx++;
+        this.onStatus(false, 'Conectando a nube global...');
+        const ws = new WebSocket(url, ['mqtt']);
+        ws.binaryType = 'arraybuffer';
+        this.ws = ws;
+
+        ws.onopen = () => {
+          const cid = 'cj-' + ORIGIN_ID + '-' + (Date.now() % 10000);
+          const connectPkt = buildPacket(0x10, [
+            encStr('MQTT'),
+            new Uint8Array([0x04, 0x02, 0x00, 0x2d]),
+            encStr(cid)
+          ]);
+          ws.send(connectPkt);
+        };
+
+        ws.onmessage = (ev) => {
+          const data = new Uint8Array(ev.data);
+          let idx = 0;
+          while (idx < data.length) {
+            const ptype = data[idx] >> 4;
+            idx++;
+            let mult = 1, rem = 0;
+            while (idx < data.length) {
+              const b = data[idx++];
+              rem += (b & 0x7f) * mult;
+              if ((b & 0x80) === 0) break;
+              mult *= 128;
+            }
+            const payload = data.subarray(idx, idx + rem);
+            idx += rem;
+
+            if (ptype === 2) {
+              // CONNACK -> subscribe to room topic
+              const subPkt = buildPacket(0x82, [
+                new Uint8Array([0x00, 0x01]),
+                encStr(this.topic),
+                new Uint8Array([0x00])
+              ]);
+              ws.send(subPkt);
+              this.onStatus(true, 'Nube global activa · Chile ↔ Colombia');
+              clearInterval(this.pingTimer);
+              this.pingTimer = setInterval(() => {
+                if (ws.readyState === WebSocket.OPEN) ws.send(new Uint8Array([0xc0, 0x00]));
+              }, 20000);
+            } else if (ptype === 3) {
+              const tlen = (payload[0] << 8) | payload[1];
+              const body = decUtf8(payload.subarray(2 + tlen));
+              try {
+                const env = JSON.parse(body);
+                if (env && env.origin !== ORIGIN_ID && env.msg) {
+                  this.onMessage(env.msg);
+                }
+              } catch (_) {}
+            }
+          }
+        };
+
+        ws.onclose = () => {
+          clearInterval(this.pingTimer);
+          if (!this.closed) {
+            this.onStatus(false, 'Reconectando nube...');
+            this.reconnTimer = setTimeout(() => this._open(), 2200);
+          }
+        };
+        ws.onerror = () => { try { ws.close(); } catch (_) {} };
+      }
+      publish(msgObj) {
+        if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+        const env = JSON.stringify({ origin: ORIGIN_ID, room: this.roomCode, msg: msgObj });
+        const pkt = buildPacket(0x30, [encStr(this.topic), encUtf8(env)]);
+        this.ws.send(pkt);
+      }
+    }
+
+    // =========================================================================
+    // Watch-Party App State & UI Logic
+    // =========================================================================
+    const params = new URLSearchParams(location.search);
+    let roomCode = (params.get('sala') || ('CINE-' + (1000 + Math.floor(Math.random() * 9000)))).toUpperCase();
+    let userName = localStorage.getItem('cj_name') || (params.get('nombre') || 'Tú');
+    let state = {
+      url: 'https://www.netflix.com/watch/80192098',
+      watch_id: '80192098',
+      title: 'Noche de Película · Episodio 1',
+      playing: false,
+      position_secs: 0,
+      duration_secs: 3420,
+      playback_rate: 1.0,
+      updated_at_ms: Date.now(),
+      control_mode: 'both',
+      seq: 1
+    };
+
+    const $ = (id) => document.getElementById(id);
+    $('roomInput').value = roomCode;
+    $('nameInput').value = userName;
+    $('roomBadge').textContent = 'SALA: ' + roomCode;
+
+    function fmtClock(s) {
+      s = Math.max(0, Math.floor(s || 0));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return h > 0 ? `${pad(h)}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
+    }
+    function effectivePos() {
+      if (!state.playing) return state.position_secs;
+      const dt = Math.max(0, (Date.now() - state.updated_at_ms) / 1000);
+      return Math.min(state.duration_secs || 99999, state.position_secs + dt * (state.playback_rate || 1));
+    }
+    function showToast(txt) {
+      const t = $('toast');
+      t.textContent = txt;
+      t.classList.add('show');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+    function extractWatchId(url) {
+      const m = (url || '').match(/\/(?:watch|title)\/(\d{5,})/);
+      if (m) return m[1];
+      return /^\d{5,}$/.test((url || '').trim()) ? url.trim() : '';
+    }
+    function addChat(sender, text, isSystem, isSelf) {
+      const box = $('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg' + (isSystem ? ' sys' : isSelf ? ' self' : '');
+      const hhmm = new Date().toTimeString().slice(0, 5);
+      div.innerHTML = isSystem
+        ? text
+        : `<div class="msg-head"><strong>${sender}</strong><span>${hhmm}</span></div><div>${text.replace(/</g, '&lt;')}</div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function spawnReaction(kind) {
+      const labels = { love: '♥ Me encanta', laugh: 'XD Jaja', wow: '! ¡Wow!', fire: '★ Buenísima', popcorn: '◆ Palomitas' };
+      const el = document.createElement('div');
+      el.className = 'float-rx';
+      el.textContent = labels[kind] || '♥';
+      el.style.left = (18 + Math.random() * 64) + '%';
+      $('stage').appendChild(el);
+      setTimeout(() => el.remove(), 3300);
+    }
+    function playBeep(freq, dur) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.14;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, dur);
+      } catch (_) {}
+    }
+    function runCountdown() {
+      const ov = $('countdownOverlay');
+      const num = $('countdownNum');
+      ov.classList.add('active');
+      let n = 3;
+      num.textContent = n;
+      playBeep(520, 120);
+      const iv = setInterval(() => {
+        n--;
+        if (n > 0) {
+          num.textContent = n;
+          playBeep(520, 120);
+        } else if (n === 0) {
+          num.textContent = '¡PLAY!';
+          playBeep(880, 260);
+          state.position_secs = effectivePos();
+          state.playing = true;
+          state.updated_at_ms = Date.now();
+          renderState();
+        } else {
+          clearInterval(iv);
+          ov.classList.remove('active');
+        }
+      }, 900);
+    }
+
+    const cloud = new CloudMqttWs(
+      (ok, label) => {
+        $('cloudText').textContent = label;
+        $('cloudPill').className = ok ? 'pill' : 'pill warn';
+      },
+      (msg) => {
+        if (msg.type === 'sync_state' && msg.state) {
+          if (msg.state.seq >= state.seq) {
+            state = msg.state;
+            $('urlInput').value = state.url || '';
+            renderState();
+            addChat('Sistema', `${msg.sender || 'Pareja'} sincronizó en ${fmtClock(effectivePos())}`, true, false);
+          }
+        } else if (msg.type === 'command') {
+          applyLocalAction(msg, msg.sender || 'Pareja', false);
+        } else if (msg.type === 'chat') {
+          if (msg.text === '__COUNTDOWN_321__') {
+            addChat('Sistema', `${msg.sender} inició cuenta regresiva 3-2-1 para dar Play`, true, false);
+            runCountdown();
+          } else {
+            addChat(msg.sender || 'Pareja', msg.text || '', false, false);
+          }
+        } else if (msg.type === 'reaction') {
+          spawnReaction(msg.kind);
+        }
+      }
+    );
+
+    function broadcastState(sender) {
+      state.seq++;
+      cloud.publish({ type: 'sync_state', state, sender, server_time_ms: Date.now() });
+      renderState();
+    }
+
+    function applyLocalAction(actionObj, sender, rebroadcast) {
+      state.position_secs = effectivePos();
+      state.updated_at_ms = Date.now();
+      if (actionObj.action === 'play') state.playing = true;
+      else if (actionObj.action === 'pause') state.playing = false;
+      else if (actionObj.action === 'seek') state.position_secs = Math.max(0, actionObj.position_secs || 0);
+      else if (actionObj.action === 'load_video') {
+        state.url = actionObj.url; state.watch_id = actionObj.watch_id; state.title = actionObj.title;
+        state.position_secs = 0; state.playing = false;
+        $('urlInput').value = state.url;
+      }
+      if (rebroadcast) broadcastState(sender);
+      else renderState();
+    }
+
+    function renderState() {
+      const pos = effectivePos();
+      $('bigPlayBtn').textContent = state.playing ? '❚❚' : '▶';
+      $('playPauseBtn').textContent = state.playing ? '❚❚ Pausar' : '▶ Reproducir';
+      $('movieTitle').textContent = state.title || 'Sesión de Netflix';
+      $('movieSub').textContent = `Netflix #${state.watch_id || '---'} · ${fmtClock(pos)} / ${fmtClock(state.duration_secs)} · ${(state.playback_rate || 1).toFixed(2)}x`;
+      $('curTime').textContent = fmtClock(pos);
+      $('totTime').textContent = fmtClock(state.duration_secs);
+      $('scrubber').max = Math.max(60, Math.floor(state.duration_secs || 3420));
+      $('scrubber').value = Math.floor(pos);
+      $('roomBadge').textContent = 'SALA: ' + roomCode;
+    }
+
+    setInterval(renderState, 500);
+
+    function connectToCurrentRoom() {
+      userName = $('nameInput').value.trim() || 'Tú';
+      localStorage.setItem('cj_name', userName);
+      roomCode = ($('roomInput').value.trim() || 'CINE-4829').toUpperCase();
+      $('roomInput').value = roomCode;
+      history.replaceState(null, '', '?sala=' + encodeURIComponent(roomCode));
+      cloud.connect(roomCode);
+      addChat('Sistema', `Conectado a sala global ${roomCode} (Chile ↔ Colombia)`, true, false);
+      renderState();
+    }
+
+    $('connectRoomBtn').onclick = connectToCurrentRoom;
+    $('bigPlayBtn').onclick = () => applyLocalAction({ action: state.playing ? 'pause' : 'play' }, userName, true);
+    $('playPauseBtn').onclick = () => applyLocalAction({ action: state.playing ? 'pause' : 'play' }, userName, true);
+    $('backBtn').onclick = () => applyLocalAction({ action: 'seek', position_secs: Math.max(0, effectivePos() - 10) }, userName, true);
+    $('fwdBtn').onclick = () => applyLocalAction({ action: 'seek', position_secs: effectivePos() + 10 }, userName, true);
+    $('resyncBtn').onclick = () => { broadcastState(userName); showToast('Sincronización enviada a tu pareja'); };
+    $('scrubber').onchange = (e) => applyLocalAction({ action: 'seek', position_secs: Number(e.target.value) }, userName, true);
+
+    $('loadUrlBtn').onclick = () => {
+      const raw = $('urlInput').value.trim();
+      const wid = extractWatchId(raw);
+      const url = wid ? `https://www.netflix.com/watch/${wid}` : raw;
+      applyLocalAction({ action: 'load_video', url, watch_id: wid, title: wid ? `Netflix · Título #${wid}` : 'Sesión de Netflix' }, userName, true);
+      showToast('Enlace enviado a la sala');
+    };
+    $('openNetflixBtn').onclick = () => {
+      const target = state.url || 'https://www.netflix.com/browse';
+      if (window.CineJuntosAndroid && typeof window.CineJuntosAndroid.openNetflix === 'function') {
+        window.CineJuntosAndroid.openNetflix(target);
+      } else {
+        window.open(target, '_blank');
+      }
+    };
+
+    $('countdownBtn').onclick = () => {
+      cloud.publish({ type: 'chat', sender: userName, text: '__COUNTDOWN_321__', timestamp: new Date().toTimeString().slice(0, 5) });
+      addChat('Sistema', 'Cuenta regresiva 3-2-1 iniciada para ambos', true, false);
+      runCountdown();
+    };
+
+    document.querySelectorAll('#rxBar button').forEach((btn) => {
+      btn.onclick = () => {
+        const kind = btn.getAttribute('data-rx');
+        spawnReaction(kind);
+        cloud.publish({ type: 'reaction', sender: userName, kind });
+      };
+    });
+
+    function sendChat() {
+      const txt = $('chatInput').value.trim();
+      if (!txt) return;
+      $('chatInput').value = '';
+      addChat(userName, txt, false, true);
+      cloud.publish({ type: 'chat', sender: userName, text: txt, timestamp: new Date().toTimeString().slice(0, 5) });
+    }
+    $('sendChatBtn').onclick = sendChat;
+    $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+
+    function copyInvite() {
+      const link = location.href.startsWith('http')
+        ? location.href
+        : `https://seem1019.github.io/cinejuntos-pareja/?sala=${encodeURIComponent(roomCode)}`;
+      const msg = `¡Veamos Netflix juntos en CineJuntos! 🍿❤️\nCódigo de sala: ${roomCode}\n${link}`;
+      if (window.CineJuntosAndroid && typeof window.CineJuntosAndroid.shareInvite === 'function') {
+        window.CineJuntosAndroid.shareInvite(msg);
+        return;
+      }
+      navigator.clipboard?.writeText(msg).then(() => showToast('¡Invitación copiada para WhatsApp!')).catch(() => showToast('Código: ' + roomCode));
+    }
+    $('shareBtn').onclick = copyInvite;
+    $('copyWhatsAppBtn').onclick = copyInvite;
+
+    connectToCurrentRoom();
+  </script>
+</body>
+</html>

@@ -7,13 +7,16 @@
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:label="CineJuntos"
+        android:resizeableActivity="true"
         android:theme="@style/Theme.CineJuntos"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -320,12 +320,12 @@
             Netflix bloquea capturas de pantalla por DRM. Por eso cada persona inicia sesión en su propia cuenta de Netflix y CineJuntos sincroniza por Internet el Play, Pausa, el segundo exacto, el cambio de episodio y el chat.
           </div>
           <div class="guide-item">
-            <h4>2. En Android (APK ya compilada)</h4>
-            Descarga <strong>CineJuntos-Android.apk</strong> directo en tu teléfono, tócalo para instalar (permite instalar desde el navegador) y ábrelo: Netflix carga adentro con código de sala y chat flotante Chile ↔ Colombia.
+            <h4>2. En Android (APK sin error M7701-1003)</h4>
+            Android bloquea el DRM de Netflix dentro de navegadores incrustados (por eso daba error M7701-1003). Ahora la APK abre tu película directo en la <strong>app oficial de Netflix</strong> (HD/4K sin errores) y funciona en <strong>pantalla dividida</strong> con chat en vivo y cuenta regresiva 3-2-1 sincronizada.
           </div>
           <div class="guide-item">
-            <h4>3. En Windows (App con Netflix adentro)</h4>
-            Descarga <strong>CineJuntos-Windows.zip</strong>, descomprímelo y abre <strong>CineJuntos.exe</strong>. Netflix carga directo dentro de la ventana sin instalar extensiones.
+            <h4>3. En Windows / Chrome / Edge (100% automático)</h4>
+            En PC el navegador sí tiene Widevine/PlayReady completo: usa <strong>CineJuntos.exe</strong> o la <strong>extensión de Chrome/Edge</strong> para que Play, Pausa y adelantar se sincronicen automáticamente entre Chile y Colombia.
           </div>
           <div class="guide-item">
             <h4>4. En iPhone (iOS)</h4>
@@ -572,18 +572,36 @@
       $('stage').appendChild(el);
       setTimeout(() => el.remove(), 3300);
     }
+    function playBeep(freq, dur) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.14;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, dur);
+      } catch (_) {}
+    }
     function runCountdown() {
       const ov = $('countdownOverlay');
       const num = $('countdownNum');
       ov.classList.add('active');
       let n = 3;
       num.textContent = n;
+      playBeep(520, 120);
       const iv = setInterval(() => {
         n--;
         if (n > 0) {
           num.textContent = n;
+          playBeep(520, 120);
         } else if (n === 0) {
           num.textContent = '¡PLAY!';
+          playBeep(880, 260);
           state.position_secs = effectivePos();
           state.playing = true;
           state.updated_at_ms = Date.now();
@@ -685,7 +703,14 @@
       applyLocalAction({ action: 'load_video', url, watch_id: wid, title: wid ? `Netflix · Título #${wid}` : 'Sesión de Netflix' }, userName, true);
       showToast('Enlace enviado a la sala');
     };
-    $('openNetflixBtn').onclick = () => window.open(state.url || 'https://www.netflix.com', '_blank');
+    $('openNetflixBtn').onclick = () => {
+      const target = state.url || 'https://www.netflix.com/browse';
+      if (window.CineJuntosAndroid && typeof window.CineJuntosAndroid.openNetflix === 'function') {
+        window.CineJuntosAndroid.openNetflix(target);
+      } else {
+        window.open(target, '_blank');
+      }
+    };
 
     $('countdownBtn').onclick = () => {
       cloud.publish({ type: 'chat', sender: userName, text: '__COUNTDOWN_321__', timestamp: new Date().toTimeString().slice(0, 5) });
@@ -712,8 +737,14 @@
     $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
 
     function copyInvite() {
-      const link = location.href.startsWith('http') ? location.href : `Código de sala: ${roomCode}`;
+      const link = location.href.startsWith('http')
+        ? location.href
+        : `https://seem1019.github.io/cinejuntos-pareja/?sala=${encodeURIComponent(roomCode)}`;
       const msg = `¡Veamos Netflix juntos en CineJuntos! 🍿❤️\nCódigo de sala: ${roomCode}\n${link}`;
+      if (window.CineJuntosAndroid && typeof window.CineJuntosAndroid.shareInvite === 'function') {
+        window.CineJuntosAndroid.shareInvite(msg);
+        return;
+      }
       navigator.clipboard?.writeText(msg).then(() => showToast('¡Invitación copiada para WhatsApp!')).catch(() => showToast('Código: ' + roomCode));
     }
     $('shareBtn').onclick = copyInvite;
