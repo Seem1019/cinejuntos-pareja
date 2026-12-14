@@ -1,0 +1,10 @@
+{
+  "name": "CineJuntos — Watch Party Chile-Colombia",
+  "short_name": "CineJuntos",
+  "description": "Sincroniza Netflix en tiempo real a distancia con tu pareja.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b0d14",
+  "theme_color": "#e11d48",
+  "orientation": "portrait-primary"
+}
